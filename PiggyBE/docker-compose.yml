@@ -1,0 +1,41 @@
+version: '3.8'
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: piggy-rabbitmq
+    ports:
+      - "5672:5672"   # connect (kết nối app)
+      - "15672:15672" # dashboard (giao diện web)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+
+  consul:
+    image: hashicorp/consul:latest
+    container_name: piggy-consul
+    ports:
+      - "8500:8500" # Cổng cho API và Giao diện Web
+    command: "agent -dev -client 0.0.0.0" # Chạy ở chế độ Development
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: piggy-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      # Mount file cấu hình từ máy thật vào docker
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+      image: grafana/grafana:latest
+      container_name: piggy-grafana
+      ports:
+        - "3000:3000"
+      environment:
+        - GF_SECURITY_ADMIN_PASSWORD=admin # Mật khẩu đăng nhập Grafana
+      depends_on:
+        - prometheus
+volumes:
+  rabbitmq_data:

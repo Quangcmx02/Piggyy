@@ -1,0 +1,89 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    # 1. Cấu hình Consul
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+        enabled: true
+
+    # 2. Cấu hình Gateway
+    gateway:
+      # Cấu hình CORS cho Frontend gọi xuống không bị lỗi
+      globalcors:
+        corsConfigurations:
+          '[/**]': # Áp dụng CORS cho tất cả các API route
+            allowedOrigins:
+              - "http://localhost:5173" # Địa chỉ Frontend của bạn (Vite)
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS # Bắt buộc phải có để cho phép "preflight request"
+            allowedHeaders: "*" # Cho phép mọi Header
+            allowCredentials: true # Cho phép gửi Cookie hoặc Token bảo mật
+            maxAge: 3600
+
+      # Cấu hình định tuyến (Routes) - Nằm ngang hàng với globalcors
+      routes:
+        - id: identity-service
+          uri: lb://identity-service
+          predicates:
+            - Path=/api/auth/**, /api/users/**
+          filters:
+            - AuthenticationFilter
+            - name: CircuitBreaker
+              args:
+                name: identityCircuitBreaker
+                fallbackUri: forward:/fallback/identity
+
+        - id: transaction-service
+          uri: lb://transaction-service
+          predicates:
+            - Path=/api/transactions/**, /api/wallets/**, /api/categories/**, /api/recurring-transactions/**, /api/reports/**
+          filters:
+            - AuthenticationFilter
+            - name: CircuitBreaker
+              args:
+                name: transactionCircuitBreaker
+                fallbackUri: forward:/fallback/transaction
+
+# 3. Cấu hình Actuator (Đưa ra ngoài lề cùng)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# 4. Cấu hình Resilience4j (Cầu dao điện)
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10000
+        permittedNumberOfCallsInHalfOpenState: 3
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s
+
+# 5. Cấu hình biến môi trường tùy chỉnh
+app:
+  jwt-secret: PiggySecretKey12345678901234567890ssssssssssssssssss
