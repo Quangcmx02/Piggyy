@@ -46,11 +46,16 @@ Reports: GET /api/reports/monthly-summary, GET /api/reports/category-breakdown
 
 
 ## Demo
-https://github.com/user-attachments/assets/1525826c-89b5-4910-982a-12f12e0a99ab
 
 
-https://github.com/user-attachments/assets/07706bec-8518-4749-bfdb-14f4c51806a0
+https://github.com/user-attachments/assets/ade42922-5b65-4f5a-af2c-5ea159b58a25
 
+
+
+
+
+
+https://github.com/user-attachments/assets/97c7a46f-a813-4bb3-bc90-0ca2bb4f2f16
 
 
 
